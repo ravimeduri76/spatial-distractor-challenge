@@ -415,10 +415,17 @@ function newGame(){
       S.pieces.push({id:id++,poly:p.poly,interior:false,home,radius,cur:{x:home.x,y:home.y},rot:0,placed:false,isDistractor:true,color:palette[id%palette.length]});});
   }
   scatter();
+  assignColors();
   S.solved=S.failed=S.started=false;S.movesUsed=0;S.compUsed=0;S.trace=[];
   S.timeLeft=S.budgets.timeV;S.dragId=-1;S.selId=-1;
   hideOverlay();markDirty();updateHUD();
 }
+// Distractors are created after the real pieces, so colouring by creation order
+// marks them. Shuffle the palette per puzzle with its own generator, so the
+// puzzle's geometry (drawn from RNG) is unchanged.
+function assignColors(){const R3=mulberry32(((S.seedUsed>>>0)^0xc2b2ae35)>>>0);
+  const cols=palette.slice();for(let i=cols.length-1;i>0;i--){const j=Math.floor(R3()*(i+1));[cols[i],cols[j]]=[cols[j],cols[i]];}
+  S.pieces.forEach((pc,i)=>{pc.color=cols[i%cols.length];});}
 function scatter(){const m=S.pieces.length;
   const cols=Math.max(1,Math.round(Math.sqrt(m*TRAY.w/TRAY.h)));const rows=Math.ceil(m/cols);
   const cw=TRAY.w/cols,ch=TRAY.h/rows;
