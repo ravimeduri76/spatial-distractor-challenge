@@ -61,3 +61,29 @@ def test_hole_interior_is_opaque(bridge, seed):
     assert inside, "hole mask is empty"
     leaked = sum(px != HOLE_FILL for px in inside)
     assert leaked == 0, f"{leaked}/{len(inside)} hole pixels show the picture underneath"
+
+
+COLOUR_SEEDS = range(1, 31)
+
+
+def test_outline_colours_do_not_reveal_distractors(bridge):
+    """Distractors are created after the real pieces. If outline colours follow
+    creation order, the distractors are always drawn in the same two colours."""
+    spec = ChallengeSpec()
+    pairs = []
+    for seed in COLOUR_SEEDS:
+        bridge.set_settings({**spec.settings, "vision": False})
+        bridge.set_seed(seed)
+        bridge.new_game()
+        pieces = bridge.page.evaluate(
+            "() => S.pieces.map(p => ({d: p.isDistractor, c: p.color}))")
+        colours = [p["c"] for p in pieces]
+        assert len(set(colours)) == len(colours), f"seed {seed}: repeated outline colour"
+        pairs.append(tuple(sorted(p["c"] for p in pieces if p["d"])))
+    counts = {}
+    for pair in pairs:
+        for colour in pair:
+            counts[colour] = counts.get(colour, 0) + 1
+    most = max(counts.values())
+    assert len(set(pairs)) > 1, f"distractor colours are fixed: {pairs[0]} on every seed"
+    assert most <= len(pairs) // 2, f"one colour marks a distractor on {most}/{len(pairs)} seeds"
